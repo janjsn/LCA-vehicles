@@ -80,8 +80,9 @@ for i = 1:n_years
         new_World(cat,i)         = obj.State(i).Normalization.new_cars_share_World(cat);
         avg_Europe(cat,i)        = obj.State(i).Normalization.avg_car_share_Europe(cat);
         avg_World(cat,i)         = obj.State(i).Normalization.avg_car_share_World(cat);
-        embodied_fleet(cat,i)    = obj.State(i).Normalization.embodied_fleet(cat);
-        operational_fleet(cat,i) = obj.State(i).Normalization.operational_fleet(cat);
+        % Compute flows directly rather than trusting potentially stale cached values.
+        [embodied_fleet(cat,i), operational_fleet(cat,i)] = ...
+            get_annual_midpoint_impacts(obj.State(i), cat);
         embodied_new(cat,i)      = obj.State(i).Normalization.embodied_new_cars(cat);
         operational_new(cat,i)   = obj.State(i).Normalization.operational_new_cars(cat);
         embodied_avg(cat,i)      = obj.State(i).Normalization.embodied_avg_car(cat);
@@ -216,7 +217,7 @@ marker_step = max(1, floor(n_years / 8));
 fig = figure('Visible','off','Units','centimeters','Position',[0 0 40 18]);
 ax = axes(fig);
 plot_normalization_curves(ax, fleet_World, ...
-    '(a) Norwegian fleet', ...
+    '(a) Norwegian fleet (annualized life-cycle footprint)', ...
     'Share of World total impact (log scale)');
 page = page + 1; export_page(fig, output_pdf, page);
 
@@ -255,9 +256,9 @@ for cat = 1:n_cats
     hold on;
     plot(years, ops_fl, '-o','Color',[0.85 0.33 0.10],'LineWidth',2,'MarkerFaceColor',[0.85 0.33 0.10],'MarkerSize',3);
     plot(years, emb_fl+ops_fl, '--k','LineWidth',1.2);
-    legend({'Embodied','Operational','Total'},'Location','best','FontSize',10,'Box','off');
+    legend({'Embodied','Operational','Embodied + operational'},'Location','best','FontSize',10,'Box','off');
     xlabel('Year'); ylabel(units_fleet{cat});
-    title(['Fleet : time series : ' cat_name],'FontSize',12,'FontWeight','bold');
+    title(['Fleet : annual flows : ' cat_name],'FontSize',12,'FontWeight','bold');
     grid on; box off;
 
     subplot(1,2,2);
@@ -265,7 +266,7 @@ for cat = 1:n_cats
     colororder([[0.20 0.45 0.70];[0.85 0.33 0.10]]);
     legend({'Embodied','Operational'},'Location','best','FontSize',10,'Box','off');
     xlabel('Year'); ylabel(units_fleet{cat});
-    title(['Fleet : stacked bars : ' cat_name],'FontSize',12,'FontWeight','bold');
+    title(['Fleet : annual flows (stacked) : ' cat_name],'FontSize',12,'FontWeight','bold');
     grid on; box off;
 
     page = page + 1;

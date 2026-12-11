@@ -14,7 +14,6 @@ function plot_figureS11_norm_carrying_capacities_EPCregio(obj)
 NormFactors = get_normalization_factors_EF_UE();
 PB_norway = NormFactors.PB_norway_UE;
 
-vkm_per_year = 12000;
 years = [obj.State.year];
 n_years = length(years);
 
@@ -31,14 +30,10 @@ share = zeros(n_cats_EF, n_years);
 
 for i = 1:n_years
     state = obj.State(i);
-    n_cars_total = 0;
-    for at = 1:numel(state.VehicleArchetype)
-        n_cars_total = n_cars_total + sum(state.VehicleArchetype(at).number_of_cars_from_year);
-    end
 
     for c = 1:n_cats_EF
         cat_idx = ef_start + c - 1;
-        impact_fleet = state.Midpoint_impacts(cat_idx).value * vkm_per_year * n_cars_total;
+        [~, ~, ~, impact_fleet] = get_annual_midpoint_impacts(state, cat_idx);
         pb = PB_norway(cat_idx);
         if pb > 0
             share(c, i) = impact_fleet / pb;

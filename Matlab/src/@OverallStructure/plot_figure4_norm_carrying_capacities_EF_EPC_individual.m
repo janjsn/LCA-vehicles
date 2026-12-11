@@ -8,8 +8,6 @@ function plot_figure4_norm_carrying_capacities_EF_EPC_individual(obj)
 
 NormFactors  = get_normalization_factors_EF();
 pop_norway   = 4889252;
-vkm_per_year = 12000;
-lifetime_km  = 200000;
 
 years   = [obj.State.year];
 n_years = length(years);
@@ -32,8 +30,7 @@ cats_data = struct();
 
 for k = 1:n_cats
     cat_idx   = selected(k);
-    PB_global = NormFactors.PB_global(cat_idx);
-    PB_norway = PB_global * (pop_norway / NormFactors.pop_ref);
+    PB_norway = NormFactors.PB_per_capita(cat_idx) * pop_norway;
     cat_unit  = midpoint_categories(cat_idx).unit;
 
     embodied    = zeros(1, n_years);
@@ -43,28 +40,7 @@ for k = 1:n_cats
     for i = 1:n_years
         state = obj.State(i);
 
-        n_cars_total = 0;
-        for at = 1:numel(state.VehicleArchetype)
-            n_cars_total = n_cars_total + sum(state.VehicleArchetype(at).number_of_cars_from_year);
-        end
-
-        n_new_cars = 0;
-        for at = 1:numel(state.VehicleArchetype)
-            year_idx = find(state.VehicleArchetype(at).year_cars_produced == state.year, 1);
-            if ~isempty(year_idx)
-                n_new_cars = n_new_cars + state.VehicleArchetype(at).number_of_cars_from_year(year_idx);
-            end
-        end
-
-        emb = (state.Midpoint_impacts(cat_idx).value_glider + ...
-               state.Midpoint_impacts(cat_idx).value_powertrain + ...
-               state.Midpoint_impacts(cat_idx).value_energy_storage) * lifetime_km * n_new_cars;
-
-        ops = (state.Midpoint_impacts(cat_idx).value_direct_exhaust + ...
-               state.Midpoint_impacts(cat_idx).value_energy_chain + ...
-               state.Midpoint_impacts(cat_idx).value_direct_non_exhaust) * n_cars_total * vkm_per_year;
-
-        inf_val = state.Midpoint_impacts(cat_idx).value_road * n_cars_total * vkm_per_year;
+        [emb, ops, inf_val] = get_annual_midpoint_impacts(state, cat_idx);
 
         embodied(i)    = emb     / PB_norway;
         operational(i) = ops     / PB_norway;

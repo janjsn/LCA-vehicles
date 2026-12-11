@@ -9,7 +9,6 @@ function obj = calc_normalization(obj)
 % Calculation unit per car: X kg/year (based on 12,000 vehicle-kilometres)
 
 vkm_per_year = 12000;
-lifetime_km = 200000;
 
 NormFactors = get_normalization_factors_ReCiPe();
 n_cats = 23;
@@ -24,15 +23,6 @@ for i = 1:numel(obj.State)
         n_cars_total = n_cars_total + sum(state.VehicleArchetype(at).number_of_cars_from_year);
     end
     
-    % New cars this year only (for embodied)
-    n_new_cars_this_year = 0;
-    for at = 1:numel(state.VehicleArchetype)
-        year_idx = find(state.VehicleArchetype(at).year_cars_produced == state.year, 1);
-        if ~isempty(year_idx)
-            n_new_cars_this_year = n_new_cars_this_year + state.VehicleArchetype(at).number_of_cars_from_year(year_idx);
-        end
-    end
-
     for cat = 1:n_cats
 
         norm_E = NormFactors.midpoint_Europe(cat);
@@ -41,7 +31,7 @@ for i = 1:numel(obj.State)
         impact_avg_vkm = state.Midpoint_impacts(cat).value;
         impact_new_vkm = state.Midpoint_impacts_new_cars(cat).value;
 
-        %% Calculation 1 : vehicle stock
+        %% Calculation 1 : annualized full life-cycle footprint of vehicle stock
         impact_fleet = impact_avg_vkm * vkm_per_year * n_cars_total;
         if ~isnan(norm_E) && norm_E > 0
             obj.State(i).Normalization.fleet_share_Europe(cat) = impact_fleet / norm_E;
@@ -80,19 +70,9 @@ for i = 1:numel(obj.State)
             obj.State(i).Normalization.avg_car_share_World(cat) = NaN;
         end
 
-        %% Calculation 4 : embodied vs operational 
-        % Embodied    = glider + powertrain + energy_storage
-        % Operational = direct_exhaust uniquement
-
-        % Vehicle stock (kg X/an)
-        embodied_fleet = ( ...
-            state.Midpoint_impacts(cat).value_glider + ...
-            state.Midpoint_impacts(cat).value_powertrain + ...
-            state.Midpoint_impacts(cat).value_energy_storage) * lifetime_km * vkm_per_year * n_cars_total;
-
-        operational_fleet = (state.Midpoint_impacts(cat).value_direct_exhaust + ...
-                     state.Midpoint_impacts(cat).value_energy_chain + ...
-                     state.Midpoint_impacts(cat).value_direct_non_exhaust) * n_cars_total * vkm_per_year;
+        %% Calculation 4 : annual embodied and operational flows
+        % Infrastructure is excluded from these two-component totals, as before.
+        [embodied_fleet, operational_fleet] = get_annual_midpoint_impacts(state, cat);
 
         obj.State(i).Normalization.embodied_fleet(cat)    = embodied_fleet;
         obj.State(i).Normalization.operational_fleet(cat) = operational_fleet;
