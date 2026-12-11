@@ -4,8 +4,10 @@ powertrains = {'BEV' , 'FCEV', 'HEV-d', 'HEV-p', 'ICEV-d', 'ICEV-g', 'ICEV-p', '
 sizes = {'Large', 'Large SUV', 'Lower medium', 'Medium', 'Medium SUV', 'Micro', 'Mini', 'Small', 'Van', 'XL-SUV'};
 
 
-powertrain_Rousseau_string = {'05 - Elektrisk', 'N/A', '08 - Diesel hybrid', '07 - Bensin hybrid', '02 - Diesel', '01 - Bensin',...
-    'N/A', '08 - Diesel hybrid', '07 - Bensin hybrid'};
+% Carculator: ICEV-p = petrol (gasoline); ICEV-g = compressed natural gas.
+% The registration dataset has no CNG category; do not map petrol to ICEV-g.
+powertrain_Rousseau_string = {'05 - Elektrisk', 'N/A', '08 - Diesel hybrid', '07 - Bensin hybrid', '02 - Diesel', 'N/A',...
+    '01 - Bensin', '08 - Diesel hybrid', '07 - Bensin hybrid'};
 
 is_hybrid = [0 0 1 1 0 0 0 1 1];
 
