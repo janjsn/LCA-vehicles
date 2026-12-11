@@ -1,15 +1,11 @@
 function plot_figureS12_norm_carrying_capacities_EF_EPCregio_individual(obj)
 
-% Computes the Norway-allocated planetary boundary
-% share under the HYBRID "UE reference" allocation (6 categories on
-% European scale via Lund et al. 2025 / Bjørn & Hauschild 2015, allocated
-% by Norway/Europe population; the remaining 9 on the global Sala et al.
-% (2020) scale, allocated by Norway/World population) for the 15 EF v3.1
-% categories used in this study (land use excluded). 
-
+% Regionalized EPC decomposition for the same 14 categories as S11.
+% Reference capacities, populations and category selection are shared.
+%
 % Use : OS.plot_figureS12_norm_carrying_capacities_EF_EPCregio_individual()
 
-%% Compute and rank all 16 categories
+%% Compute and rank the included categories
 NormFactors  = get_normalization_factors_EF_UE();
 
 years   = [obj.State.year];
@@ -17,24 +13,10 @@ n_years = length(years);
 
 midpoint_categories = get_midpoint_categories();
 
-% All 15 EF categories used in this study (ids 24-42, excluding the 3
-% climate change subcategories at ids 26, 27, 28, and land use at id 37)
-all_ids = [24, 25, 29, 30, 31, 32, 33, 34, 35, 36, 39, 40, 41, 42];
-all_names = { ...
-    'Acidification';
-    'Climate change';
-    'Ecotoxicity: freshwater';
-    'Energy resources: non-renewable';
-    'Eutrophication: freshwater';
-    'Eutrophication: marine';
-    'Eutrophication: terrestrial';
-    'Human toxicity: carcinogenic';
-    'Human toxicity: non-carcinogenic';
-    'Ionising radiation: human health';
-    'Ozone depletion';
-    'Particulate matter formation';
-    'Photochemical oxidant formation: human health';
-    'Water use'};
+all_ids = NormFactors.included_ids;
+all_names = strrep({midpoint_categories(all_ids).name}, ' EF', '');
+all_names = cellfun(@(name) [upper(name(1)), name(2:end)], ...
+    all_names, 'UniformOutput', false);
 
 n_cats_total = numel(all_ids);
 cats_data = struct();
@@ -62,6 +44,9 @@ for k = 1:n_cats_total
     cats_data(k).unit        = cat_unit;
     cats_data(k).PB_norway   = PB_norway;
     cats_data(k).is_eu_scale = ismember(cat_idx, NormFactors.eu_ids);
+    cats_data(k).PB_reference = NormFactors.PB_reference(cat_idx);
+    cats_data(k).reference_source = NormFactors.reference_source{cat_idx};
+    cats_data(k).reference_population = NormFactors.reference_population(cat_idx);
     cats_data(k).embodied    = embodied;
     cats_data(k).operational = operational;
     cats_data(k).infra       = infra;
@@ -108,19 +93,18 @@ for k = 1:n_cats_total
     writecell([header; data_out], output_xlsx, 'Sheet', sheet_name);
 end
 
-pb_header = {'Rank', 'Category', 'Unit', 'PB_Norway_UE', 'Max_share', 'Scale_used'};
-pb_data = cell(n_cats_total, 6);
+pb_header = {'Rank', 'Category', 'Unit', 'PB_Norway_UE', 'Max_share', 'Scale_used', ...
+             'PB_global_or_EU', 'Reference_population'};
+pb_data = cell(n_cats_total, 8);
 for k = 1:n_cats_total
     pb_data{k,1} = k;
     pb_data{k,2} = cats_data(k).name;
     pb_data{k,3} = cats_data(k).unit;
     pb_data{k,4} = cats_data(k).PB_norway;
     pb_data{k,5} = cats_data(k).max_share;
-    if cats_data(k).is_eu_scale
-        pb_data{k,6} = 'European (Lund et al. 2025)';
-    else
-        pb_data{k,6} = 'Global (Sala et al. 2020)';
-    end
+    pb_data{k,6} = cats_data(k).reference_source;
+    pb_data{k,7} = cats_data(k).PB_reference;
+    pb_data{k,8} = cats_data(k).reference_population;
 end
 writecell([pb_header; pb_data], output_xlsx, 'Sheet', 'Carrying_capacities_values');
 

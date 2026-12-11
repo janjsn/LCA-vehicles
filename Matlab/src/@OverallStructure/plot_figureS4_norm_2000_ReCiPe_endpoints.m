@@ -92,8 +92,8 @@ legend_array = {'Glider', 'Powertrain', 'Energy storage', 'Maintenance', 'EoL', 
 flds = flip(flds);
 legend_array = flip(legend_array);
 
-data_raw_components = zeros(length(endpoint_ids_to_plot), length(flds), length(years));
-data_raw_components_new_cars = zeros(length(endpoint_ids_to_plot), length(flds), length(years));
+data_raw_components = zeros(length(endpoint_ids_to_plot), length(years), length(flds));
+data_raw_components_new_cars = zeros(length(endpoint_ids_to_plot), length(years), length(flds));
 
 for i = 1:length(obj.State)
     for j = 1:length(endpoint_ids_to_plot)
@@ -142,7 +142,11 @@ for i = 1:length(endpoint_ids_to_plot)
     filename = fullfile(pdf_dir, ['endpoints_' endpoint_names_out{i} '_new_vehicles.pdf']);
     if exist(filename, 'file'), delete(filename); end
     print('-vector','-dpdf', '-r1000', filename)
-    save(fullfile(mat_dir, ['endpoints_' endpoint_names_out{i} '_new_vehicles.mat']), 'plotMatrix', 'years', 'flds');
+    % Keep the existing MAT-file field names for downstream readers.
+    new_vehicle_data = struct('plotMatrix', plotMatrix_new_cars, ...
+        'years', years, 'flds', {flds});
+    save(fullfile(mat_dir, ['endpoints_' endpoint_names_out{i} '_new_vehicles.mat']), ...
+        '-struct', 'new_vehicle_data');
 
 end
 

@@ -30,8 +30,7 @@ operational = 0;
 infrastructure = 0;
 if n_cars_total > 0
     stock = state.Midpoint_impacts(cat_idx);
-    operational = (stock.value_direct_exhaust + stock.value_energy_chain + ...
-        stock.value_direct_non_exhaust) * vkm_per_year * n_cars_total;
+    operational = get_operational_impact_per_vkm(stock) * vkm_per_year * n_cars_total;
     infrastructure = stock.value_road * vkm_per_year * n_cars_total;
 end
 

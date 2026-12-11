@@ -1,14 +1,10 @@
 function plot_figureS11_norm_carrying_capacities_EPCregio(obj)
 
-% Same as plot_normalization_EF_planetary_boundaries.m, but using a HYBRID
-% allocation: 7 EF categories use European-scale carrying capacities
-% (Lund et al. 2025 / Bjørn & Hauschild 2015) allocated via the Norway/
-% Europe population ratio; the remaining 9 categories keep the global
-% Sala et al. (2020) carrying capacity allocated via Norway/World population
-% (land use excluded from the switch due to incompatible units; energy
-% resources not covered by Lund et al.). See get_normalization_factors_EF_UE.m
-% for details
-
+% Regionalized EPC (14 EF categories): five European-scale references,
+% nine global references including Lund's alternative global mineral limit.
+% See get_normalization_factors_EF_UE.m for the common category selection
+% and the actual reference capacity and population for each category.
+%
 % Use : OS.plot_figureS11_norm_carrying_capacities_EPCregio()
 
 NormFactors = get_normalization_factors_EF_UE();
@@ -20,18 +16,18 @@ n_years = length(years);
 ef_start = 24;
 ef_end   = 42;
 n_cats_EF = ef_end - ef_start + 1;
-ef_cats_to_exclude = [3, 4, 5, 14, 15];
+included = NormFactors.included_ids - ef_start + 1;
 
 midpoint_categories = get_midpoint_categories();
 cat_names_raw = {midpoint_categories(ef_start:ef_end).name};
 cat_names = strrep(cat_names_raw, ' EF', '');
 
-share = zeros(n_cats_EF, n_years);
+share = NaN(n_cats_EF, n_years);
 
 for i = 1:n_years
     state = obj.State(i);
 
-    for c = 1:n_cats_EF
+    for c = included
         cat_idx = ef_start + c - 1;
         [~, ~, ~, impact_fleet] = get_annual_midpoint_impacts(state, cat_idx);
         pb = PB_norway(cat_idx);
@@ -87,18 +83,21 @@ cat_colors_EF(19,:) = bleu_cyan;    cat_lines_EF{19} = '-';  cat_markers_EF{19} 
 
 marker_step = max(1, floor(n_years / 8));
 
-for c = 1:n_cats_EF
-    if ismember(c, ef_cats_to_exclude), continue; end
+h_leg = gobjects(0,1);
+leg_labels = {};
+for c = included
     v = share(c, :);
     if ~all(isnan(v)) && any(v > 0)
         if strcmp(cat_markers_EF{c}, 'none')
-            plot(ax, years, v, cat_lines_EF{c}, 'Color', cat_colors_EF(c,:), 'LineWidth', 1.8);
+            h = plot(ax, years, v, cat_lines_EF{c}, 'Color', cat_colors_EF(c,:), 'LineWidth', 1.8);
         else
-            plot(ax, years, v, cat_lines_EF{c}, 'Color', cat_colors_EF(c,:), ...
+            h = plot(ax, years, v, cat_lines_EF{c}, 'Color', cat_colors_EF(c,:), ...
                 'LineWidth', 1.8, 'Marker', cat_markers_EF{c}, ...
                 'MarkerFaceColor', cat_colors_EF(c,:), 'MarkerEdgeColor', cat_colors_EF(c,:), ...
                 'MarkerSize', 4, 'MarkerIndices', 1:marker_step:n_years);
         end
+        h_leg(end+1,1) = h;
+        leg_labels{end+1} = cat_names{c};
     end
 end
 
@@ -109,44 +108,14 @@ text(ax, years(end)+0.5, 1, sprintf('Carrying capacities, EPC regionalized'), ..
 
 set(ax, 'YScale', 'log');
 xlabel(ax, 'Year', 'FontSize', 10);
-ylabel(ax, 'Share of Norwegian carriyng capacities (EPC regionalized, log scale)', 'FontSize', 10);
+ylabel(ax, 'Share of Norwegian carrying capacities (EPC regionalized, log scale)', 'FontSize', 10);
 grid(ax, 'on');
 box(ax, 'off');
 set(ax, 'FontSize', 10);
 
-leg_labels = { ...
-    'ecotoxicity: freshwater', ...
-    'human toxicity: carcinogenic', ...
-    'human toxicity: non-carcinogenic', ...
-    'climate change', ...
-    'acidification', ...
-    'eutrophication: freshwater', ...
-    'eutrophication: terrestrial', ...
-    'eutrophication: marine', ...
-    'particulate matter formation', ...
-    'photochemical oxidant formation: human health', ...
-    'energy resources: non-renewable', ...
-    'ionising radiation: human health', ...
-    'ozone depletion', ...
-    'water use'};
-
-h_leg = gobjects(14,1);
-h_leg(1)  = plot(ax, NaN, NaN, '-',  'Color', rouge,        'LineWidth', 2);
-h_leg(2)  = plot(ax, NaN, NaN, '-',  'Color', jaune,        'LineWidth', 2);
-h_leg(3)  = plot(ax, NaN, NaN, '--', 'Color', jaune,        'LineWidth', 2);
-h_leg(4)  = plot(ax, NaN, NaN, '-',  'Color', bleu_fonce,   'LineWidth', 2);
-h_leg(5)  = plot(ax, NaN, NaN, '-',  'Color', bleu_clair,   'LineWidth', 2);
-h_leg(6)  = plot(ax, NaN, NaN, '-',  'Color', vert,         'LineWidth', 2);
-h_leg(7)  = plot(ax, NaN, NaN, '-o', 'Color', vert,         'LineWidth', 2, 'MarkerFaceColor', vert, 'MarkerEdgeColor', vert, 'MarkerSize', 4);
-h_leg(8)  = plot(ax, NaN, NaN, '--', 'Color', vert,         'LineWidth', 2);
-h_leg(9)  = plot(ax, NaN, NaN, '-',  'Color', vert_clair,   'LineWidth', 2);
-h_leg(10) = plot(ax, NaN, NaN, '-',  'Color', orange,       'LineWidth', 2);
-h_leg(11) = plot(ax, NaN, NaN, '-',  'Color', violet,       'LineWidth', 2);
-h_leg(12) = plot(ax, NaN, NaN, '-',  'Color', marron,       'LineWidth', 2);
-h_leg(13) = plot(ax, NaN, NaN, '-',  'Color', noir,         'LineWidth', 2);
-h_leg(14) = plot(ax, NaN, NaN, '-',  'Color', bleu_cyan,   'LineWidth', 2);
-
-legend(ax, h_leg, leg_labels, 'Location', 'eastoutside', 'FontSize', 10, 'Box', 'off');
+if ~isempty(h_leg)
+    legend(ax, h_leg, leg_labels, 'Location', 'eastoutside', 'FontSize', 10, 'Box', 'off');
+end
 
 base_path  = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 output_dir = fullfile(base_path, 'Output');
@@ -172,29 +141,23 @@ if exist(output_xlsx, 'file'), delete(output_xlsx); end
 header = [{'Category'}, num2cell(years)];
 cat_names_EF = strrep({midpoint_categories(ef_start:ef_end).name}, ' EF', '');
 
-% Sheet 1 : share of carrying capacities (all EF categories)
-data_out = cell(n_cats_EF, n_years + 1);
-for c = 1:n_cats_EF
-    data_out{c, 1} = cat_names_EF{c};
-    for i = 1:n_years
-        data_out{c, i+1} = share(c, i);
-    end
-end
+% Sheet 1: only the categories included in S11 and S12.
+data_out = [cat_names_EF(included)', num2cell(share(included,:))];
 writecell([header; data_out], output_xlsx, 'Sheet', 'share_carrying_capacities');
 
-% Sheet 2 : carrying capacities values per Norway (UE ref.), flagging scale used
-pb_header = {'Category', 'PB_global_or_EU', 'PB_norway_UE', 'Scale_used'};
-pb_data = cell(n_cats_EF, 4);
-for c = 1:n_cats_EF
+% Sheet 2: actual reference values used, not the unused Sala defaults.
+pb_header = {'Category', 'PB_global_or_EU', 'PB_norway_UE', 'Scale_used', ...
+             'Reference_population', 'Unit'};
+pb_data = cell(numel(included), 6);
+for row = 1:numel(included)
+    c = included(row);
     cat_idx = ef_start + c - 1;
-    pb_data{c,1} = cat_names_EF{c};
-    pb_data{c,2} = NormFactors.PB_global(cat_idx);
-    pb_data{c,3} = PB_norway(cat_idx);
-    if ismember(cat_idx, NormFactors.eu_ids)
-        pb_data{c,4} = 'European (Lund et al. 2025)';
-    else
-        pb_data{c,4} = 'Global (Sala et al. 2020)';
-    end
+    pb_data{row,1} = cat_names_EF{c};
+    pb_data{row,2} = NormFactors.PB_reference(cat_idx);
+    pb_data{row,3} = PB_norway(cat_idx);
+    pb_data{row,4} = NormFactors.reference_source{cat_idx};
+    pb_data{row,5} = NormFactors.reference_population(cat_idx);
+    pb_data{row,6} = midpoint_categories(cat_idx).unit;
 end
 writecell([pb_header; pb_data], output_xlsx, 'Sheet', 'carrying_capacities_values');
 

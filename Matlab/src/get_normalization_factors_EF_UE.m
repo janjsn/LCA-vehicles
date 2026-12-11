@@ -1,19 +1,16 @@
 function NormFactors = get_normalization_factors_EF_UE()
-% Hybrid allocation: for the EF categories where Lund et al. (2025) /
-% Bjørn & Hauschild (2015) provide a EUROPEAN-scale carrying capacity
-% (compatible unit with Sala et al. 2020), Norway's share is computed
-% against the EUROPEAN population instead of the world population. For
-% all other categories, the global Sala et al. (2020) carrying capacity
-% and world population are used, unchanged (same as get_normalization_factors_EF.m).
+% Regionalized EPC: five categories use European carrying capacities
+% and the Norway/Europe population ratio. Other included categories use
+% global capacities and the Norway/world ratio; mineral resources use the
+% alternative global Lund value. Land use and non-renewable energy are
+% excluded from S11/S12, as specified in SI section S3.3.1.
 %
 % Source: Lund, Schjerbeck & Bjørn (2025), Building and Environment,
 % DOI: 10.1016/j.buildenv.2025.112985 ("40 buildings case" table),
 % itself built on Bjørn & Hauschild (2015), Int. J. LCA 20(7), 1005-1018.
 %
-% Categories switched to the EUROPEAN-POPULATION allocation (4): acidification,
-% eutrophication (freshwater/marine/terrestrial). These are the only ones
-% marked with the "a" superscript (European-scale carrying capacity) in
-% Lund et al.'s Table 1.
+% Categories switched to EUROPEAN-POPULATION allocation (5): acidification,
+% eutrophication (freshwater/marine/terrestrial), and photochemical oxidants.
 %
 % Material resources: metals/minerals uses a DIFFERENT NUMERIC VALUE from
 % Sala et al. (1.07E+08 vs 2.19E+08 kg Sb-eq), but this is NOT a European-
@@ -30,13 +27,10 @@ function NormFactors = get_normalization_factors_EF_UE()
 % IMPORTANT — categories NOT switched to the European scale:
 %   - Ecotoxicity: freshwater (id 29): kept on Sala et al. (2020) / global
 %     basis (not European), per correction from Pénélope.
-%   - Land use (id 37): REMOVED FROM THE STUDY ENTIRELY (dropped from the
-%     16-category lists in the plotting scripts). Lund et al. report "kg C
-%     deficit", INCOMPATIBLE with the "Pt" unit used throughout this
-%     codebase (Horup et al. 2025), and no European-scale carrying capacity
-%     in a compatible unit could be found.
-%   - Energy resources: non-renewable (id 30): not covered by Lund et al.
-%     at all. Kept on the Sala et al. (2020) / global basis.
+%   - Land use (id 37): excluded only from the regionalized comparison
+%     because Lund's kg C deficit is incompatible with the model's Pt.
+%   - Energy resources: non-renewable (id 30): excluded from the regionalized
+%     comparison because Lund et al. do not cover it.
 %   - Climate change, ozone depletion, water use, particulate matter,
 %     ionising radiation, human toxicity (carc/non-carc): Lund et al.
 %     report the SAME values as Sala et al. (2020) (i.e. already global,
@@ -81,12 +75,12 @@ PB.water_use                 = 1.82e+14;  % m3 world eq
 % Same units as their global Sala et al. (2020) counterparts above.
 % NOTE: ecotoxicity freshwater is NOT switched to the European scale
 % (kept on Sala et al. 2020 / global, per correction from Pénélope).
-% NOTE: land use is REMOVED from this study entirely (see plotting scripts).
+% NOTE: land use is excluded from the regionalized comparison only.
 PB_EU.acidification             = 6.59e+10;  % mol H+ eq
 PB_EU.eutrophication_freshwater = 3.50e+08;  % kg P eq
 PB_EU.eutrophication_marine     = 2.294e+10; % kg N eq  -- CORRECTED, see note below
 PB_EU.eutrophication_terrestrial= 4.27e+11;  % molc N eq
-PB_EU.material_resources        = 1.07e+08;  % kg Sb eq
+PB_Lund_global.material_resources = 1.07e+08; % kg Sb eq; global, not European
 PB_EU.photochem_oxidant         = 4.35e+10;  % kg NMVOC eq
 
 % id 24  : acidification EF                              -> European scale
@@ -94,15 +88,15 @@ PB_EU.photochem_oxidant         = 4.35e+10;  % kg NMVOC eq
 % id 26  : climate change: biogenic EF                    -> global scale
 % id 27  : climate change: fossil EF                      -> global scale
 % id 28  : climate change: land use and land use change EF-> global scale
-% id 29  : ecotoxicity: freshwater EF                      -> European scale
-% id 30  : energy resources: non-renewable EF              -> global scale (not covered by Lund)
+% id 29  : ecotoxicity: freshwater EF                      -> global scale (Sala)
+% id 30  : energy resources: non-renewable EF              -> excluded from S11/S12
 % id 31  : eutrophication: freshwater EF                   -> European scale
 % id 32  : eutrophication: marine EF                       -> European scale (CAUTION)
 % id 33  : eutrophication: terrestrial EF                  -> European scale
 % id 34  : human toxicity: carcinogenic EF                 -> global scale
 % id 35  : human toxicity: non-carcinogenic EF             -> global scale
 % id 36  : ionising radiation: human health EF             -> global scale
-% id 37  : land use EF                                     -> global scale (unit incompatible)
+% id 37  : land use EF                                     -> excluded from S11/S12
 % id 38  : material resources: metals/minerals EF          -> global scale (different global method, not European)
 % id 39  : ozone depletion EF                              -> global scale
 % id 40  : particulate matter formation EF                 -> global scale
@@ -130,25 +124,24 @@ NormFactors.PB_global(40) = PB.particulate_matter;
 NormFactors.PB_global(41) = PB.photochem_oxidant;
 NormFactors.PB_global(42) = PB.water_use;
 
-% ids using the European-POPULATION allocation (only categories marked "a"
-% in Lund et al.'s Table 1: acidification, eutrophication x3)
+% Actual reference capacities and populations used in the comparison.
 eu_ids = [24, 31, 32, 33, 41];
+NormFactors.included_ids = setdiff(24:42, [26, 27, 28, 30, 37], 'stable');
+NormFactors.PB_reference = NormFactors.PB_global;
+NormFactors.reference_population = repmat(pop_world, size(NormFactors.PB_global));
+NormFactors.reference_source = repmat({'Global (Sala et al. 2020)'}, size(NormFactors.PB_global));
 
-% Default: global scale, Norway/world population ratio
-NormFactors.PB_norway_UE = NormFactors.PB_global * (pop_norway / pop_world);
+NormFactors.PB_reference(eu_ids) = [PB_EU.acidification, ...
+    PB_EU.eutrophication_freshwater, PB_EU.eutrophication_marine, ...
+    PB_EU.eutrophication_terrestrial, PB_EU.photochem_oxidant];
+NormFactors.reference_population(eu_ids) = pop_europe;
+NormFactors.reference_source(eu_ids) = repmat({'European (Lund et al. 2025)'}, size(eu_ids));
 
-% Override the 4 European-scale categories with European-scale carrying
-% capacity + Norway/Europe population ratio
-NormFactors.PB_norway_UE(24) = PB_EU.acidification              * (pop_norway / pop_europe);
-NormFactors.PB_norway_UE(31) = PB_EU.eutrophication_freshwater   * (pop_norway / pop_europe);
-NormFactors.PB_norway_UE(32) = PB_EU.eutrophication_marine       * (pop_norway / pop_europe);
-NormFactors.PB_norway_UE(33) = PB_EU.eutrophication_terrestrial  * (pop_norway / pop_europe);
-NormFactors.PB_norway_UE(41) = PB_EU.photochem_oxidant           * (pop_norway / pop_europe);
+% Mineral resources use a different GLOBAL reference; retain world population.
+NormFactors.PB_reference(38) = PB_Lund_global.material_resources;
+NormFactors.reference_source{38} = 'Global (Lund et al. 2025)';
 
-% Material resources: different global-scale value from Lund et al.
-% (Vargas-Gonzalez et al. 2019 method), allocated via WORLD population
-% (not European) since it is not a regionalised carrying capacity.
-NormFactors.PB_norway_UE(38) = PB_EU.material_resources          * (pop_norway / pop_world);
+NormFactors.PB_norway_UE = NormFactors.PB_reference .* (pop_norway ./ NormFactors.reference_population);
 
 NormFactors.pop_norway = pop_norway;
 NormFactors.pop_europe = pop_europe;
